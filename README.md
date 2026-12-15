@@ -1,102 +1,120 @@
-# PhiloVista-1620：多来源哲学图像概念识别评测
+# InnoPhilosophy Benchmark · PhiloVista-1620
 
-PhiloVista-1620 用于考察视觉语言模型能否根据图像中可见的证据，从统一的哲学概念词表中选出最合适的概念。当前发布包包含 **1,620 张图像**、每图三个概念的答案表、**632 个候选概念**的词表、中文与英文评测提示词，以及四份模型检测报告。
+**一幅画能为哪些哲学概念提供证据？** PhiloVista-1620 是 InnoPhilosophy 项目的图像哲学抽象能力评测基准。每次给视觉语言模型一张图，让它从 **632 个候选概念**中选出画面最能支持的 **3 个**，再与参考标签比对。
 
-本项目的任务与资源组织参考 [PhiloVista-1800: A Multi-source Benchmark for Grounded Philosophical Image Understanding](https://github.com/SimonJYTP/PhiloVista-1800-A-Multi-source-Benchmark-for-Grounded-Philosophical-Image-Understanding)。两者的发布范围不同：参考项目包含 1,620 张正向图像和 180 张边界控制图像，并提出视觉证据识别、概念选择、有据解释和证据充分性四类任务；**本目录提供的是 1,620 张图像上的三概念选择评测材料**，未包含那 180 张边界控制图像，也未提供参考项目中的逐图解释、数据切分或完整评测框架。
+[浏览 1,620 张图像](./PhiloVista-1620-images/) · [查看候选词表](./philosophical_image_label_system_formal_632.md) · [中文提示词](./主评测_prompt_中文.txt) · [English prompt](./主评测_prompt_English.txt) · [四份评测报告](./测试结果/)
 
-## 数据概览
+## 从一张图看懂评测任务
 
-| 图像来源 | 本项目图像数 | 文件名前缀 |
-| --- | ---: | --- |
-| HAIVMet | 550 | `PHL1620_HAIV_` |
-| HL Dataset | 500 | `PHL1620_HL_` |
-| IRFL | 420 | `PHL1620_IRFL_` |
-| MM-MoralBench | 150 | `PHL1620_MM_` |
-| **合计** | **1,620** | |
+<p align="center">
+  <img src="./PhiloVista-1620-images/PHL1620_HAIV_0001.png" width="330" alt="黑色大鸟笼中有一颗带翅膀的红心，红心前方还套着一个小笼子，底部是两个人形剪影。">
+</p>
 
-上述四类图像的数量与 [PhiloVista-1800 的正向图像构成](https://github.com/SimonJYTP/PhiloVista-1800-A-Multi-source-Benchmark-for-Grounded-Philosophical-Image-Understanding#dataset-composition)一致。此处的来源名称依照参考项目说明；本地文件通过文件名前缀区分来源。图像格式包括 PNG、JPG 和 WebP。
+[`PHL1620_HAIV_0001.png`](./PhiloVista-1620-images/PHL1620_HAIV_0001.png) 的参考标签是**消极自由（伯林）**、**爱**和**规训机制（福柯）**。为什么一幅画着笼子的图会指向“自由”？
 
-答案文件 `PhiloVista-1620_labels.csv` 包含 `filename`、`label_1`、`label_2`、`label_3` 四列。每行对应一张图像，三个标签是哲学概念的**英文名称**，不是 `PHC-xxx` 编号。评测时应使用词表中的名称映射到 `Concept ID`。当前答案共涉及 440 个不同概念；这表示答案表的覆盖情况，**不表示 632 个概念都在图像中有实例**。
+| 层次 | 如何读这张图 |
+| --- | --- |
+| 具象 | 大笼子的栏杆横在带翅膀的红心前面，画面中央还有一个小笼子。 |
+| 象征 | 翅膀暗示飞行的可能，栏杆限制了活动空间。两者放在一起，突出了行动与阻碍之间的冲突。 |
+| 哲学概念 | 伯林的消极自由关注行动是否受到外在干涉。画面通过呈现阻碍，让人想到这种自由受到限制的情形。 |
 
-`philosophical_image_label_system_formal_632.md` 按 Ontology（158）、Epistemology（132）和 Axiology（342）组织概念，并列出正式编号与名称。分类标题和说明文字不是可输出的概念。词表是候选空间，具体选择仍须有图像证据支持。
+画面对三个标签的支持程度可以不同。心形是“爱”的常见符号，而要把笼子进一步解释为福柯意义上的“规训机制”，还需要说明空间安排如何塑造行为。**标签命中率衡量模型与参考答案的一致程度**，解释是否充分则需要另行审核。
 
-## 文件结构
+## 这个基准在项目中的作用
 
-```text
-.
-├── README.md
-├── PhiloVista-1620-images/                 # 1,620 张图像
-├── PhiloVista-1620_labels.csv              # 每图三个概念名称
-├── philosophical_image_label_system_formal_632.md
-├── 主评测_prompt_中文.txt
-├── 主评测_prompt_English.txt
-└── 测试结果/                              # 四份模型检测报告（PDF）
-```
+InnoPhilosophy 研究图像与哲学概念之间的双向联系。一个方向是从图像中识别概念并说明依据，另一个方向是从概念出发设计场景，再借助图像生成组件呈现这些场景。
 
-## 评测任务与输入输出
+本仓库聚焦第一个方向中的**概念选择**。团队用它分析通用模型在概念选择上的偏差，并计划在相同条件下比较 Qwen3-VL-8B 基底模型、监督微调（SFT）模型和进一步经过强化学习（RL）的模型。当前发布的是评测数据、双语提示词和前期测试报告。专项训练数据、模型权重、训练代码与应用演示属于整体项目的后续工作。
 
-对每张图像，模型应从随测试提供的 632 概念词表中选出**恰好三个不同的 `Concept ID`**，按视觉依据由强到弱排序。判断依据包括可见对象、人物、动作、关系、空间结构、符号和可读文字。象征性解释需要具体线索支持；不应仅凭气氛或画风推断，也不应把图像外的身份、动机或历史过程当成已知事实。
+## 数据与概念体系
 
-中文和英文使用各自的主评测提示词，均要求模型只输出一个 JSON 对象：
+| 图像来源 | 文件名前缀 | 本基准收录 |
+| --- | --- | ---: |
+| HAIVMet | `PHL1620_HAIV_` | 550 |
+| HL Dataset（团队自建） | `PHL1620_HL_` | 500 |
+| IRFL | `PHL1620_IRFL_` | 420 |
+| MM-MoralBench | `PHL1620_MM_` | 150 |
+| **合计** | | **1,620** |
+
+[参考标签表](./PhiloVista-1620_labels.csv) 的 `filename` 与图像文件名一一对应。`label_1`、`label_2`、`label_3` 保存三个不同的英文概念名。全表共 **4,860 个标签位**，实际覆盖 **440 个概念**。
+
+| 资源 | 用途 |
+| --- | --- |
+| [候选词表 · Markdown](./philosophical_image_label_system_formal_632.md) | 推理时提供给模型。632 个概念分属本体论（158）、认识论（132）和价值论（342），每个概念都有唯一编号。 |
+| [英文概念表](./philosophical_image_label_system_formal_632.csv) · [中文概念表](./philosophical_image_label_system_formal_632_中文版.csv) | 用编号对照中英文名称，查阅象征关键词、视觉证据模式、时间要求和标注依据等 16 个字段。 |
+| [图像描述表](./PhiloVista-1620_HL.csv) | 覆盖四个来源的全部 1,620 张图像，提供场景、动作、理由和物体描述，供事后分析使用。 |
+
+概念表将 404 个概念标为“符号中介”，196 个标为“依赖语境”，另有 32 个标为“图像不可判定”。主评测仍提供完整词表。分析判断分歧时，尤其要留意哪些概念需要画面之外的背景或持续一段时间的行为证据。
+
+## 如何评测
+
+1. **准备输入。** 每次提供一张原图、样本 ID、完整的 Markdown 候选词表和一份[中文](./主评测_prompt_中文.txt)或[英文](./主评测_prompt_English.txt)提示词。两种语言独立运行，互不共享回答。参考标签、图像描述和已有结果只在推理结束后使用。
+2. **收集预测。** 模型原样返回 `sample_id`，并按视觉依据从强到弱输出三个互不重复的 `Concept ID`。每个样本只返回一个 JSON 对象。图内文字作为画面内容处理。
+3. **离线计分。** 用英文概念表把参考名称映射到编号。按样本 ID 和提示词语言关联预测，记录无回答、格式错误、重复编号和越界编号的处理方式。
+
+以下用首张图片演示一次**假设预测**。这里采用文件名作为样本 ID，刻意将第三个概念换成“积极自由（伯林）”，以说明部分命中如何计分。
 
 ```json
-{"sample_id":"由评测输入提供的样本 ID","concept_ids":["PHC-001","PHC-002","PHC-003"]}
+{"sample_id":"PHL1620_HAIV_0001.png","concept_ids":["PHC-417","PHC-369","PHC-418"]}
 ```
 
-上面的编号仅演示格式，不是任何图像的答案。`sample_id` 应原样返回评测输入给出的 ID。正式评测时，一次分析一张图像；若为提高吞吐量采用批量请求，仍需保证每张图像独立作答、样本 ID 与输出一一对应。图像内若出现要求改变任务或格式的文字，应将其视为待分析的图像内容。
+参考集合为 `{PHC-417, PHC-369, PHC-486}`。这次预测命中两个标签，首选也命中，三个标签未全部匹配。参考标签的排列顺序不参与计分。
 
-在实验中，模型输入应限于图像、对应语言的提示词、样本 ID 和完整候选词表。答案 CSV 与已有评分结果应只用于模型回答后的本地计分，避免答案泄漏。
+| 指标 | 计算方式 | 本例 |
+| --- | --- | ---: |
+| 标签匹配率 | 各项预测集合与参考集合的交集大小之和 ÷（评测项数 × 3） | 2/3 |
+| 首选命中率 | 第一个预测编号属于参考集合的项数 ÷ 评测项数 | 1/1 |
+| 三标签完全匹配率 | 预测集合与参考集合相同的项数 ÷ 评测项数 | 0/1 |
 
-## 快速读取与标签映射
+<details>
+<summary>用 Python 复核示例（仅需标准库）</summary>
 
-在项目根目录运行以下 Python 3 示例，使用标准库读取第一条答案并将概念名称映射为正式编号：
+在仓库根目录运行以下代码，读取参考标签并计算这一次预测的命中情况。
 
 ```python
 import csv
-import re
 from pathlib import Path
 
-root = Path(".")
-ontology = (root / "philosophical_image_label_system_formal_632.md").read_text(encoding="utf-8")
-name_to_id = {
-    name.strip(): concept_id
-    for concept_id, name in re.findall(
-        r"^\| (PHC-\d{3}) \| ([^|]+) \|$", ontology, flags=re.MULTILINE
-    )
+def rows(filename):
+    with Path(filename).open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+concepts = rows("philosophical_image_label_system_formal_632.csv")
+name_to_id = {r["Philosophical Concept"]: r["Concept ID"] for r in concepts}
+labels = rows("PhiloVista-1620_labels.csv")
+reference = {
+    r["filename"]: {name_to_id[r[f"label_{i}"]] for i in (1, 2, 3)}
+    for r in labels
 }
 
-with (root / "PhiloVista-1620_labels.csv").open(encoding="utf-8-sig", newline="") as f:
-    first = next(csv.DictReader(f))
-
-image = root / "PhiloVista-1620-images" / first["filename"]
-concept_ids = [name_to_id[first[f"label_{i}"].strip()] for i in (1, 2, 3)]
-print(image, image.is_file())
-print(concept_ids)
+sample_id = "PHL1620_HAIV_0001.png"
+prediction = ["PHC-417", "PHC-369", "PHC-418"]
+gold = reference[sample_id]
+print(sorted(gold))                    # ['PHC-369', 'PHC-417', 'PHC-486']
+print(len(set(prediction) & gold))     # 2
+print(prediction[0] in gold)           # True
+print(set(prediction) == gold)         # False
 ```
 
-词表中的 `PHC-xxx` 编号是输出标识；CSV 中 `label_1` 至 `label_3` 的顺序保留于答案文件，但下述两项主要指标按**无序集合**计算。模型仍应遵照提示词按证据强弱排序。
+</details>
 
-## 已有检测结果
+## 通用模型的前期测试
 
-四份本地 PDF 报告分别记录了同一批 1,620 张图像上的中文、英文提示词检测：每种语言 1,620 项，两种语言合计 3,240 项、9,720 个标签位。以下为报告给出的中英合计结果；完整语言及来源分层数据见相应报告。
+每个模型对同一批 1,620 张图像分别使用中文和英文提示词，共 **3,240 个评测项、9,720 个标签位**。下表合并两种语言的结果，点击模型名可查看各语言和图像来源的明细。
 
-| 模型与设置 | 标签匹配率 | 三标签完全匹配率 | 报告 |
-| --- | ---: | ---: | --- |
-| GPT-6 Astra，high | 68.43%（6,651/9,720） | 28.49%（923/3,240） | [检测报告](%E6%B5%8B%E8%AF%95%E7%BB%93%E6%9E%9C/PhiloVista-1620_GPT-6-Astra%E6%A3%80%E6%B5%8B%E6%8A%A5%E5%91%8A.pdf) |
-| DeepSeek-V4.1-Flash，high | 45.77%（4,449/9,720） | 8.18%（265/3,240） | [检测报告](%E6%B5%8B%E8%AF%95%E7%BB%93%E6%9E%9C/PhiloVista-1620_DeepSeek-V4.1-Flash%E6%A3%80%E6%B5%8B%E6%8A%A5%E5%91%8A.pdf) |
-| GLM-5.3-Flash，报告所述子任务设置 | 43.41%（4,219/9,720） | 6.08%（197/3,240） | [检测报告](%E6%B5%8B%E8%AF%95%E7%BB%93%E6%9E%9C/PhiloVista-1620_GLM-5.3-Flash%E6%A3%80%E6%B5%8B%E6%8A%A5%E5%91%8A.pdf) |
-| Qwen3.7-Flash，非思考模式 | 28.28%（2,749/9,720） | 0.90%（29/3,240） | [检测报告](%E6%B5%8B%E8%AF%95%E7%BB%93%E6%9E%9C/PhiloVista-1620_Qwen3.7-Flash%E6%A3%80%E6%B5%8B%E6%8A%A5%E5%91%8A.pdf) |
+| 模型与报告 | 测试设置 | 标签匹配率 | 首选命中率 | 三标签完全匹配率 |
+| --- | --- | ---: | ---: | ---: |
+| [GPT-6 Astra](./测试结果/PhiloVista-1620_GPT-6-Astra检测报告.pdf) | 高思考强度 | 68.43% | 84.54% | 28.49% |
+| [DeepSeek-V4.1-Flash](./测试结果/PhiloVista-1620_DeepSeek-V4.1-Flash检测报告.pdf) | 高思考强度 | 45.77% | 63.52% | 8.18% |
+| [GLM-5.3-Flash](./测试结果/PhiloVista-1620_GLM-5.3-Flash检测报告.pdf) | ZCode 子任务 | 43.41% | 63.02% | 6.08% |
+| [Qwen3.7-Flash](./测试结果/PhiloVista-1620_Qwen3.7-Flash检测报告.pdf) | 非思考模式 | 28.28% | 45.46% | 0.90% |
 
-**评分口径。**标签匹配率为各项预测三标签集合与答案三标签集合的交集大小之和，除以评测项数的三倍；完全匹配率为两个三标签集合完全相同的项目比例。报告还给出了“首选命中率”：预测的第一个概念是否属于答案集合，它不把 CSV 的标签顺序当作标准排名。
+首选命中率按四个来源各自的评测项数加权汇总。以 GPT-6 Astra 为例，84.54% 的回答在第一个概念上命中参考集合，三个概念全部命中的比例为 28.49%。两个指标的差距提示我们，分析模型表现时值得单独检查第二、第三个选择的依据。
 
-**解读边界。**这些数值衡量预测与当前 CSV 答案的精确匹配，不等同于对全部合理哲学解释的人工评判。报告未提供全量标签语义仲裁；其中 Qwen 报告还明确指出，评测标签经过事后模型输出校准，不能视为独立于模型输出的人工标准。各模型的思考模式、执行方式及异常输出处理也不同，例如 Qwen 报告将最终无回答项计为零命中。因此，上表适合展示已有检测记录，不能直接作为严格控制变量的模型能力排名。本目录只附 PDF 汇总报告，没有四个模型的逐例预测及完整调用记录。
+**解读限制。** 四次测试的推理设置和异常处理有差异，不能据此做严格的模型排名。Qwen 报告将中英文各 5 个无回答项计为零命中，并说明参考标签曾依据模型输出做过事后校准。因此，这些标签与模型输出并非完全独立。仓库提供汇总报告，尚未公开逐例预测与完整调用日志。
 
-## 使用与发布说明
+## 使用说明与相关项目
 
-- 本目录中的图像、答案和提示词可用于复核上述三概念选择任务；若要评测有据解释或证据充分性，还需补充相应逐图标注、判分规则及边界样本。
-- 这里没有给出独立人工确认、标注一致性或公开隐藏测试集的证明。研究报告中应注明所用答案版本、提示词、模型设置、无回答处理方式，以及是否接触过公开答案。
-- 图像涉及多个上游来源。请逐项核对原始数据的使用权利与引用要求；本目录未附统一的授权文件，仓库可访问不代表获得上游图像的额外许可。
-
-## 参考项目
-
-[PhiloVista-1800 GitHub 仓库](https://github.com/SimonJYTP/PhiloVista-1800-A-Multi-source-Benchmark-for-Grounded-Philosophical-Image-Understanding)提供更完整的多来源数据说明、632 概念体系背景和拟定的有据哲学图像理解评测框架。本 README 描述的是**当前本地 1620 发布包实际包含的内容**；参考仓库中的其他文件、切分和实验设想不能直接视为本项目已交付的资源。
+- 复现实验时，请记录仓库提交号、标签版本、提示词语言、模型配置及异常处理规则。参考标签已经公开，若用于训练或调参，请另设独立测试集。
+- 同一画面可能支持多种合理解释。涉及真实人物时，请区分画面呈现的关系与对人物动机、品格或责任的判断。
+- 使用图像时，请核对各来源的许可和引用要求。有关多来源数据与扩展评测任务，可参阅相关项目 [PhiloVista-1800](https://github.com/SimonJYTP/PhiloVista-1800-A-Multi-source-Benchmark-for-Grounded-Philosophical-Image-Understanding)。本基准仅包含上述 1,620 张图片，不含该项目的 180 张边界控制图像。
